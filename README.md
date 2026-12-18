@@ -13,27 +13,23 @@ A lightweight Waybar custom module that displays the current location's temperat
 
 ## Requirements
 - Waybar
-- Bash
-- python3 (standard library only; no pip packages)
+- Go 1.24+ (build only — the result is a single static binary; no interpreter, no runtime dependencies)
 - Network access
 - No API key
 
 
 ## Output
-When working:
+When working (e.g. `12°C Light rain`):
 
-VPN-style bar text: `12°C Light rain` <br />
-<!-- Add a screenshot here, e.g. -->
-<!-- <img width="220" alt="weather working" src="https://github.com/user-attachments/assets/REPLACE-ME"> -->
+![weather working](assets/on-waybar.png)
 
 When the network or API is briefly unavailable, the last successful reading is shown with a note appended to the tooltip, so the bar does not flash an error.
 
-When no previous reading exists and the API cannot be reached:
+When no previous reading exists and the API cannot be reached (`!!`):
 
-`!!` <br />
-<!-- <img width="60" alt="weather error" src="https://github.com/user-attachments/assets/REPLACE-ME"> -->
+![weather error](assets/on-waybar-error.png)
 
-Hovering over the weather section displays detailed connection information:
+Hovering over the weather module displays detailed weather information:
 
 ```text
 Vancouver, BC
@@ -46,52 +42,38 @@ Updated: 09:00
 
 
 ## Configuration
-All options live in a single block at the top of `scripts/weather-status.sh`.
+All options are flags; the environment variables the script version used
+(`LATITUDE`, `LONGITUDE`, `LOCATION_NAME`, `PREFIX`, `UNITS`, `WIND_UNIT`)
+still work as fallbacks, so an existing exec line keeps working.
 
 ### Location
 By default the module detects your location from your public IP. For a stable, accurate reading, set your coordinates directly (right-click a spot in Google Maps or OpenStreetMap to copy them):
 
-```bash
-LATITUDE="49.2827"
-LONGITUDE="-123.1207"
-LOCATION_NAME="Vancouver, BC"   # optional tooltip label
+```text
+-lat 49.2827 -lon -123.1207 -label "Vancouver, BC"
 ```
 
 > Note: If you use a VPN, automatic detection reports the VPN server's location while the tunnel is up. Setting fixed coordinates avoids this.
 
 ### Units and label
-```bash
-PREFIX=""           # optional text before the temperature, e.g. "WTR:"
-UNITS="celsius"     # celsius | fahrenheit
-WIND_UNIT="kmh"     # kmh | ms | mph | kn
-```
-
-
-## Directory Structure
 ```text
-~/.config/waybar/
-├── config.jsonc
-├── style.css
-└── scripts/
-    └── weather-status.sh
+-prefix "WTR:"        # optional text before the temperature
+-units celsius        # celsius | fahrenheit
+-wind-unit kmh        # kmh | ms | mph | kn
 ```
 
 
 ## Setup
-1. Copy `weather-status.sh` into:
-   ```text
-   ~/.config/waybar/scripts/
-   ```
-
-2. Make the script executable:
+1. Build and install the binary:
    ```bash
-   chmod +x ~/.config/waybar/scripts/weather-status.sh
+   go build -o waybar-weather .
+   install -Dm755 waybar-weather ~/.local/bin/waybar-weather
    ```
 
-3. Add the following to your Waybar `config.jsonc`:
+2. Add the following to your Waybar `config.jsonc`:
    ```jsonc
    "custom/weather": {
-     "exec": "~/.config/waybar/scripts/weather-status.sh",
+     "exec": "waybar-weather -lat 49.2827 -lon -123.1207 -label 'Vancouver, BC'",
      "interval": 900,
      "return-type": "json",
      "format": "{}",
